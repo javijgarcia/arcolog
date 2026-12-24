@@ -31,7 +31,15 @@ export const metadata: Metadata = {
     verification: {
     google: 'WGmahsi3ppP5zAUL-I8vGSqi8xM-iQZAH_lkAWuY-2U',
   },
-  icons: { icon: '/logo.png', apple: '/logo.png' },
+    icons: {
+    icon: [
+      { url: '/logo.png', sizes: '32x32', type: 'image/png' },
+      { url: '/logo.png', sizes: '192x192', type: 'image/png' },
+      { url: '/logo.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: '/logo.png',
+    shortcut: '/logo.png',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
