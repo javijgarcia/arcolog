@@ -8,6 +8,7 @@ import { TrainingHeatmap } from '@/components/progress/TrainingHeatmap'
 import { getMyPendingTrainings, getMyUpcomingTrainings } from '@/lib/actions/scheduled'
 import { PendingTrainingCard } from '@/components/training/PendingTrainingCard'
 import { getInactiveMembers } from '@/lib/actions/groups'
+import { WeekStrip } from '@/components/training/WeekStrip'
 
 export const metadata: Metadata = { title: 'Inicio' }
 
@@ -48,6 +49,8 @@ export default async function DashboardPage() {
           </div>
         )}
       </div>
+	  
+	        <WeekStrip sessions={allSessions} pending={pendingTrainings} upcoming={upcomingTrainings} />
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
