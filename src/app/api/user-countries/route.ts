@@ -12,13 +12,13 @@ export async function GET() {
   const { data, error } = await supabase.rpc('country_counts')
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json([], { status: 500 })
   }
 
-  const counts: Record<string, number> = {}
-  for (const row of data ?? []) {
-    counts[row.country] = Number(row.count)
-  }
+  const result = (data ?? []).map((row: { country: string; count: number | string }) => ({
+    country: row.country,
+    count: Number(row.count),
+  }))
 
-  return NextResponse.json(counts)
+  return NextResponse.json(result)
 }

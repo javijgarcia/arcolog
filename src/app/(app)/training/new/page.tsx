@@ -11,7 +11,7 @@ import {
 import type { Modality, Weather, SessionEndForm } from '@/types'
 import { ArcheryTarget } from '@/components/training/ArcheryTarget'
 
-const today = new Date().toISOString().split('T')[0]
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
 
 export default function NewTrainingPage() {
   const [loading, setLoading] = useState(false)
@@ -84,6 +84,7 @@ export default function NewTrainingPage() {
     const mod = params.get('modality') as Modality | null
     const distance = params.get('distance')
     const objective = params.get('objective')
+    const plannedArrows = Number(params.get('arrows'))
 
     if (mod && Object.keys(MODALITY_CONFIG).includes(mod)) {
       handleModalityChange(mod)
@@ -91,6 +92,9 @@ export default function NewTrainingPage() {
     if (objective && formRef.current) {
       const objectiveInput = formRef.current.querySelector<HTMLInputElement>('[name="objective"]')
       if (objectiveInput) objectiveInput.value = decodeURIComponent(objective)
+    }
+    if (plannedArrows > 0) {
+      setFreeArrows(plannedArrows)
     }
     if (distance && formRef.current) {
       const distanceInput = formRef.current.querySelector<HTMLInputElement>('[name="distance_meters"]')

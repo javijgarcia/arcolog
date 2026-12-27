@@ -4,6 +4,20 @@ import { revalidatePath } from 'next/cache'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { createNotification } from '@/lib/actions/notifications'
 
+function todayMadrid() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
+}
+
+function parsePlan(raw: FormDataEntryValue | null) {
+  if (!raw || typeof raw !== 'string') return null
+  try {
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 export async function createScheduledTraining(formData: FormData) {
   const supabase = await createServerSupabaseClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -23,6 +37,10 @@ export async function createScheduledTraining(formData: FormData) {
       distance_meters: formData.get('distance_meters') ? Number(formData.get('distance_meters')) : null,
       objective: formData.get('objective') as string || null,
       notes: formData.get('notes') as string || null,
+      focus: formData.get('focus') as string || null,
+      start_time: formData.get('start_time') as string || null,
+      duration_min: formData.get('duration_min') ? Number(formData.get('duration_min')) : null,
+      plan: parsePlan(formData.get('plan')),
     })
     .select()
     .single()
@@ -85,7 +103,7 @@ export async function getMyPendingTrainings() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayMadrid()
 
   const { data } = await supabase
     .from('scheduled_training_completions')
@@ -106,7 +124,7 @@ export async function getMyUpcomingTrainings() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayMadrid()
 
   const { data } = await supabase
     .from('scheduled_training_completions')

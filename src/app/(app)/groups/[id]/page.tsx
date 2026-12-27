@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
-import { getGroupDetail, getMemberStats, leaveGroup, deleteGroup } from '@/lib/actions/groups'
+import { getGroupDetail, getMemberStats, getGroupActivity } from '@/lib/actions/groups'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
-import { Users, Copy, Trash2, LogOut, TrendingUp, Target, Trophy } from 'lucide-react'
+import { TrendingUp, Target, Trophy, Clock } from 'lucide-react'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { CopyButton } from './CopyButton'
@@ -9,15 +9,126 @@ import { getScheduledTrainings } from '@/lib/actions/scheduled'
 import { ScheduleForm } from './ScheduleForm'
 import { MODALITY_LABELS } from '@/types'
 import { formatDate } from '@/lib/utils'
-import { Trash2 as TrashIcon } from 'lucide-react'
-import { LeaveGroupButton, RemoveMemberButton, PromoteMemberButton, DemoteMemberButton, DeleteScheduledButton } from './GroupActions'
-import { getGroupActivity } from '@/lib/actions/groups'
+import {
+  LeaveGroupButton,
+  RemoveMemberButton,
+  PromoteMemberButton,
+  DemoteMemberButton,
+  DeleteScheduledButton,
+} from './GroupActions'
 import { GroupCalendar } from './GroupCalendar'
 import { GroupRanking } from './GroupRanking'
 import { GroupComparison } from './GroupComparison'
 import { ExportButton } from '@/components/ui/ExportButton'
 
 export const metadata: Metadata = { title: 'Grupo' }
+
+const FOCUS_LABELS: Record<string, string> = {
+  tecnico: 'Técnico',
+  fisico: 'Físico',
+  recuperacion: 'Recuperación',
+  tirada: 'Tirada',
+}
+
+function ScheduledCard({ t, isOwner, groupId }: { t: any; isOwner: boolean; groupId: string }) {
+  const completions = t.scheduled_training_completions ?? []
+  const completed = completions.filter((c: any) => c.status === 'completado').length
+  const pending = completions.filter((c: any) => c.status === 'pendiente').length
+  const discarded = completions.filter((c: any) => c.status === 'descartado').length
+
+  const isCompetition = t.event_type === 'competicion'
+  const plan: any[] = Array.isArray(t.plan) ? t.plan : []
+  const totalArrows = plan.reduce(
+    (sum, b) => (b.sets && b.arrows_per_set ? sum + b.sets * b.arrows_per_set : sum),
+    0
+  )
+  const time = t.start_time ? String(t.start_time).slice(0, 5) : null
+
+  return (
+    <div className="card p-4 space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            {isCompetition && <Trophy className="w-4 h-4 text-amber-500" />}
+            <p className="font-medium text-slate-900 dark:text-white">
+              {isCompetition && t.competition_name ? `${t.competition_name} · ` : ''}
+              {formatDate(t.scheduled_date)}
+            </p>
+            {t.focus && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 font-medium">
+                {FOCUS_LABELS[t.focus] ?? t.focus}
+              </span>
+            )}
+            {t.modality && (
+              <span className="badge-blue text-xs">
+                {MODALITY_LABELS[t.modality as keyof typeof MODALITY_LABELS]}
+              </span>
+            )}
+          </div>
+
+          {(time || t.duration_min || totalArrows > 0) && (
+            <p className="flex flex-wrap items-center gap-x-3 text-xs text-slate-500 dark:text-slate-400 mb-1">
+              {(time || t.duration_min) && (
+                <span className="flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  {time}
+                  {time && t.duration_min ? ' · ' : ''}
+                  {t.duration_min ? `${t.duration_min} min` : ''}
+                </span>
+              )}
+              {totalArrows > 0 && <span>{totalArrows} flechas previstas</span>}
+            </p>
+          )}
+
+          {t.objective && (
+            <p className="text-sm text-slate-500 dark:text-slate-400">{t.objective}</p>
+          )}
+          {t.notes && <p className="text-xs text-slate-400 mt-1">{t.notes}</p>}
+        </div>
+        {isOwner && <DeleteScheduledButton trainingId={t.id} groupId={groupId} />}
+      </div>
+
+      {plan.length > 0 && (
+        <details className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2">
+          <summary className="cursor-pointer text-xs font-medium text-brand-600 dark:text-brand-400 select-none">
+            Ver plan ({plan.length} {plan.length === 1 ? 'bloque' : 'bloques'})
+          </summary>
+          <div className="space-y-2 pt-2">
+            {plan.map((b: any, i: number) => (
+              <div key={i} className="text-sm">
+                <p className="font-medium text-slate-900 dark:text-white">
+                  <span className="text-slate-400 mr-2">{i + 1}</span>
+                  {b.name}
+                </p>
+                {(b.sets || b.arrows_per_set || b.distance_meters) && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 ml-5">
+                    {b.sets && b.arrows_per_set ? `${b.sets} × ${b.arrows_per_set} flechas` : ''}
+                    {b.sets && !b.arrows_per_set ? `${b.sets} series` : ''}
+                    {!b.sets && b.arrows_per_set ? `${b.arrows_per_set} flechas` : ''}
+                    {b.distance_meters
+                      ? `${b.sets || b.arrows_per_set ? ' · ' : ''}${b.distance_meters} m`
+                      : ''}
+                  </p>
+                )}
+                {b.notes && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 ml-5 italic">{b.notes}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+
+      {completions.length > 0 && (
+        <div className="flex gap-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+          <span className="text-xs text-green-600 dark:text-green-400">✅ {completed} completados</span>
+          <span className="text-xs text-amber-600 dark:text-amber-400">⏳ {pending} pendientes</span>
+          {discarded > 0 && <span className="text-xs text-slate-400">❌ {discarded} descartados</span>}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default async function GroupDetailPage({ params }: { params: { id: string } }) {
   const supabase = await createServerSupabaseClient()
@@ -27,9 +138,9 @@ export default async function GroupDetailPage({ params }: { params: { id: string
   const group = await getGroupDetail(params.id)
   if (!group) notFound()
 
-const isOwner = group.owner_id === user.id
+  const isOwner = group.owner_id === user.id
   const members = group.group_members ?? []
- const [scheduledTrainings, groupActivity] = await Promise.all([
+  const [scheduledTrainings, groupActivity] = await Promise.all([
     getScheduledTrainings(params.id),
     getGroupActivity(params.id),
   ])
@@ -42,6 +153,12 @@ const isOwner = group.owner_id === user.id
     }))
   )
 
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
+  const upcoming = scheduledTrainings.filter((t: any) => t.scheduled_date >= today)
+  const past = scheduledTrainings
+    .filter((t: any) => t.scheduled_date < today)
+    .reverse()
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
       {/* Header */}
@@ -53,16 +170,11 @@ const isOwner = group.owner_id === user.id
           )}
         </div>
         <div className="flex gap-2">
-   {!isOwner && (
-            <LeaveGroupButton groupId={group.id} />
-          )}
-          {!isOwner && (
-            <LeaveGroupButton groupId={group.id} />
-          )}
+          {!isOwner && <LeaveGroupButton groupId={group.id} />}
         </div>
       </div>
-	  
-	  {/* Exportar datos del grupo */}
+
+      {/* Exportar datos del grupo */}
       {isOwner && (
         <div className="flex justify-end">
           <ExportButton type="group" groupId={group.id} label="Exportar grupo" />
@@ -77,7 +189,7 @@ const isOwner = group.owner_id === user.id
             <code className="flex-1 text-center text-2xl font-mono font-bold tracking-widest text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-900/20 rounded-xl py-3">
               {group.invite_code}
             </code>
-          <CopyButton code={group.invite_code} />
+            <CopyButton code={group.invite_code} />
           </div>
           <p className="text-xs text-slate-400 mt-2">Comparte este código con tus arqueros para que se unan al grupo</p>
         </div>
@@ -102,7 +214,7 @@ const isOwner = group.owner_id === user.id
                   {stats.lastSession && ` · Último entreno: ${new Date(stats.lastSession).toLocaleDateString('es-ES')}`}
                 </p>
               </div>
-             {member.user_id !== user.id && (
+              {member.user_id !== user.id && (
                 <div className="flex items-center gap-2">
                   <Link
                     href={`/groups/${params.id}/member/${member.user_id}`}
@@ -178,8 +290,8 @@ const isOwner = group.owner_id === user.id
           </div>
         ))}
       </div>
-	  
-	  {/* Crear eliminatoria */}
+
+      {/* Crear eliminatoria */}
       {isOwner && (
         <div className="flex justify-end">
           <Link
@@ -191,11 +303,8 @@ const isOwner = group.owner_id === user.id
           </Link>
         </div>
       )}
-	  
-	  {/* Entrenamientos programados */}
-      <div className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-		{/* Calendario del grupo */}
+
+      {/* Calendario del grupo */}
       <div className="card p-5 space-y-4">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">Calendario del grupo</h2>
         <GroupCalendar
@@ -203,16 +312,22 @@ const isOwner = group.owner_id === user.id
           activity={groupActivity.activity}
         />
       </div>
-	  {/* Ranking del grupo */}
+
+      {/* Ranking del grupo */}
       <div className="card p-5 space-y-4">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">🏆 Ranking del grupo</h2>
         <GroupRanking groupId={group.id} />
       </div>
-	  {/* Comparativa entre miembros */}
+
+      {/* Comparativa entre miembros */}
       <div className="card p-5 space-y-4">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">📊 Comparativa de progreso</h2>
         <GroupComparison groupId={group.id} />
       </div>
+
+      {/* Entrenamientos programados */}
+      <div className="space-y-3">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
           Entrenamientos programados
         </h2>
 
@@ -223,50 +338,32 @@ const isOwner = group.owner_id === user.id
             No hay entrenamientos programados
           </p>
         ) : (
-          <div className="space-y-2">
-            {scheduledTrainings.map((t: any) => {
-              const completions = t.scheduled_training_completions ?? []
-              const completed = completions.filter((c: any) => c.status === 'completado').length
-              const pending = completions.filter((c: any) => c.status === 'pendiente').length
-              const discarded = completions.filter((c: any) => c.status === 'descartado').length
+          <>
+            {upcoming.length === 0 ? (
+              <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-4">
+                No hay eventos próximos
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {upcoming.map((t: any) => (
+                  <ScheduledCard key={t.id} t={t} isOwner={isOwner} groupId={group.id} />
+                ))}
+              </div>
+            )}
 
-              return (
-                <div key={t.id} className="card p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="font-medium text-slate-900 dark:text-white">
-                          {formatDate(t.scheduled_date)}
-                        </p>
-                        {t.modality && (
-                          <span className="badge-blue text-xs">
-                            {MODALITY_LABELS[t.modality as keyof typeof MODALITY_LABELS]}
-                          </span>
-                        )}
-                      </div>
-                      {t.objective && (
-                        <p className="text-sm text-slate-500 dark:text-slate-400">{t.objective}</p>
-                      )}
-                      {t.notes && (
-                        <p className="text-xs text-slate-400 mt-1">{t.notes}</p>
-                      )}
-                    </div>
-                    {isOwner && (
-                      <DeleteScheduledButton trainingId={t.id} groupId={group.id} />
-                    )}
-                  </div>
-
-                  {completions.length > 0 && (
-                    <div className="flex gap-3 pt-1 border-t border-slate-100 dark:border-slate-800">
-                      <span className="text-xs text-green-600 dark:text-green-400">✅ {completed} completados</span>
-                      <span className="text-xs text-amber-600 dark:text-amber-400">⏳ {pending} pendientes</span>
-                      {discarded > 0 && <span className="text-xs text-slate-400">❌ {discarded} descartados</span>}
-                    </div>
-                  )}
+            {past.length > 0 && (
+              <details className="pt-2">
+                <summary className="cursor-pointer text-sm font-medium text-slate-500 dark:text-slate-400 select-none">
+                  Anteriores ({past.length})
+                </summary>
+                <div className="space-y-2 pt-3">
+                  {past.map((t: any) => (
+                    <ScheduledCard key={t.id} t={t} isOwner={isOwner} groupId={group.id} />
+                  ))}
                 </div>
-              )
-            })}
-          </div>
+              </details>
+            )}
+          </>
         )}
       </div>
     </div>
