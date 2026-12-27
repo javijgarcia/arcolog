@@ -1,28 +1,24 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+
+export const revalidate = 300
 
 export async function GET() {
-  const supabase = await createServerSupabaseClient()
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
 
-  const { data } = await supabase
-    .from('profiles')
-    .select('country')
-    .not('country', 'is', null)
-    .neq('country', '')
+  const { data, error } = await supabase.rpc('country_counts')
 
-  if (!data) return NextResponse.json([])
-
-  const countryCounts: Record<string, number> = {}
-  for (const profile of data) {
-    if (profile.country) {
-      countryCounts[profile.country] = (countryCounts[profile.country] ?? 0) + 1
-    }
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  const result = Object.entries(countryCounts).map(([country, count]) => ({
-    country,
-    count,
-  }))
+  const counts: Record<string, number> = {}
+  for (const row of data ?? []) {
+    counts[row.country] = Number(row.count)
+  }
 
-  return NextResponse.json(result)
+  return NextResponse.json(counts)
 }
