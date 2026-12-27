@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     verification: {
     google: 'WGmahsi3ppP5zAUL-I8vGSqi8xM-iQZAH_lkAWuY-2U',
   },
-      icons: {
+       icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
       { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
@@ -40,9 +40,6 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
     shortcut: '/favicon.ico',
-  },
-    apple: '/logo.png',
-    shortcut: '/logo.png',
   },
 }
 
