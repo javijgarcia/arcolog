@@ -173,11 +173,11 @@ export default function NewTrainingPage() {
           <button
             type="button"
             onClick={() => { setControlMode(!controlMode); setEnds([]) }}
-            className={`relative w-12 h-6 rounded-full transition-colors ${
+            className={`relative w-12 h-6 shrink-0 rounded-full transition-colors ${
               controlMode ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-600'
             }`}
           >
-            <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+            <span className={`absolute left-0 top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
               controlMode ? 'translate-x-7' : 'translate-x-1'
             }`} />
           </button>
@@ -194,11 +194,11 @@ export default function NewTrainingPage() {
             <button
               type="button"
               onClick={() => { setDianaMode(!dianaMode); setEnds([]) }}
-              className={`relative w-12 h-6 rounded-full transition-colors ${
+              className={`relative w-12 h-6 shrink-0 rounded-full transition-colors ${
                 dianaMode ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-600'
               }`}
             >
-              <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+              <span className={`absolute left-0 top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
                 dianaMode ? 'translate-x-7' : 'translate-x-1'
               }`} />
             </button>
