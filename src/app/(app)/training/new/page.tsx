@@ -11,6 +11,8 @@ import {
 import type { Modality, Weather, SessionEndForm } from '@/types'
 import { ArcheryTarget } from '@/components/training/ArcheryTarget'
 
+const MAX_SERIES = 12
+
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
 
 export default function NewTrainingPage() {
@@ -232,21 +234,33 @@ export default function NewTrainingPage() {
           {controlMode && config.hasSeries && (
             <div>
               <label className="label">Número de series</label>
-              <div className="flex gap-2">
-                {[1, 2].map(n => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => { setSeriesCount(n); setEnds([]) }}
-                    className={`flex-1 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
-                      seriesCount === n
-                        ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    {n} serie{n > 1 ? 's' : ''} — máx. {config.endsPerSeries * n * config.arrowsPerEnd * config.maxScore} pts
-                  </button>
-                ))}
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSeriesCount(n => Math.max(1, n - 1))}
+                  disabled={seriesCount <= 1 || ends.length > config.endsPerSeries * (seriesCount - 1)}
+                  className="w-11 h-11 shrink-0 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xl font-medium text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  aria-label="Quitar una serie"
+                >
+                  −
+                </button>
+                <div className="flex-1 text-center">
+                  <p className="text-lg font-semibold text-slate-900 dark:text-white">
+                    {seriesCount} serie{seriesCount > 1 ? 's' : ''}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {config.endsPerSeries * seriesCount} tandas · máx. {maxScore} pts
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSeriesCount(n => Math.min(MAX_SERIES, n + 1))}
+                  disabled={seriesCount >= MAX_SERIES}
+                  className="w-11 h-11 shrink-0 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xl font-medium text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  aria-label="Añadir una serie"
+                >
+                  +
+                </button>
               </div>
             </div>
           )}
@@ -422,6 +436,15 @@ export default function NewTrainingPage() {
                 <p className="text-sm text-green-600 dark:text-green-500 mt-1">
                   {totalScore} / {maxScore} pts ({percentage}%) · {avgPerArrow} pts/flecha
                 </p>
+                {config.hasSeries && seriesCount < MAX_SERIES && (
+                  <button
+                    type="button"
+                    onClick={() => setSeriesCount(n => n + 1)}
+                    className="btn-secondary mt-3 text-sm"
+                  >
+                    + Añadir otra serie
+                  </button>
+                )}
               </div>
             )}
 

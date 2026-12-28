@@ -28,6 +28,7 @@ export default function NewCompetitionPage() {
   const [roundValue, setRoundValue] = useState('')
   const [roundCustom, setRoundCustom] = useState('')
   const [face, setFace] = useState<FaceId>('full10')
+  const [compound, setCompound] = useState(false)
   const [distance, setDistance] = useState<number | ''>(18)
   const [scheduledId, setScheduledId] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -68,6 +69,7 @@ export default function NewCompetitionPage() {
     setRoundValue('')
     setRoundCustom('')
     setFace('full10')
+    setCompound(false)
   }
 
   function handleRoundChange(value: string) {
@@ -76,6 +78,7 @@ export default function NewCompetitionPage() {
     setEnds([])
     const opt = roundOptions.find(o => o.value === value)
     setFace(opt ? opt.face : 'full10')
+    setCompound(!!opt?.compound)
     if (opt?.distance) setDistance(opt.distance)
   }
 
@@ -305,7 +308,9 @@ export default function NewCompetitionPage() {
               />
             )}
             {roundValue && roundValue !== 'otro' && modality !== 'campo' && modality !== '3d' && (
-              <p className="text-xs text-slate-400 mt-1">Diana: {FACE_LABELS[face]}</p>
+              <p className="text-xs text-slate-400 mt-1">
+                Diana: {FACE_LABELS[face]}{compound ? ' · compuesto: solo el 10 interior puntúa 10' : ''}
+              </p>
             )}
           </div>
         </div>
@@ -408,6 +413,7 @@ export default function NewCompetitionPage() {
                   endNumber={currentEndNumber}
                   arrowsPerEnd={config.arrowsPerEnd}
                   face={face}
+                  compound={compound}
                   onEndComplete={(end) => handleEndComplete({
                     end_number: end.end_number,
                     arrows: end.arrows,

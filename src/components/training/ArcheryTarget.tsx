@@ -17,6 +17,7 @@ interface Props {
   endNumber: number
   arrowsPerEnd: number
   face?: FaceId
+  compound?: boolean
   onEndComplete: (end: {
     end_number: number
     arrows: number
@@ -50,10 +51,12 @@ function ringColor(s: number) {
 
 // Dianas WA: anillos equidistantes. El anillo s termina en (11 - s) / 10 del radio
 // de la diana completa, y la X es la mitad del 10.
-function buildStandardZones(minScore: number): Zone[] {
+// Compuesto: solo el 10 interior (X) puntúa 10; la parte exterior del 10 puntúa 9.
+function buildStandardZones(minScore: number, compound = false): Zone[] {
   const zones: Zone[] = [{ score: 'X', maxR: 0.05, color: GOLD }]
   for (let s = 10; s >= minScore; s--) {
-    zones.push({ score: String(s), maxR: (11 - s) / 10, color: ringColor(s) })
+    const score = compound && s === 10 ? '9' : String(s)
+    zones.push({ score, maxR: (11 - s) / 10, color: ringColor(s) })
   }
   return zones
 }
@@ -113,11 +116,11 @@ const FACES: Record<FaceId, FaceDef> = {
   },
 }
 
-function getLayout(modality: Modality, face: FaceId) {
+function getLayout(modality: Modality, face: FaceId, compound: boolean) {
   if (modality === 'campo') return { def: FACES.full10, zones: ZONES_CAMPO }
   if (modality === '3d') return { def: FACES.full10, zones: ZONES_3D }
   const def = FACES[face] ?? FACES.full10
-  return { def, zones: buildStandardZones(def.minScore) }
+  return { def, zones: buildStandardZones(def.minScore, compound) }
 }
 
 function getScoreFromPosition(dx: number, dy: number, zones: Zone[]): string {
@@ -239,7 +242,7 @@ function TargetDrawing({
   )
 }
 
-export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, face = 'full10', onEndComplete }: Props) {
+export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, face = 'full10', compound = false, onEndComplete }: Props) {
   const [impacts, setImpacts] = useState<ImpactPoint[]>([])
   // Punto que se está apuntando mientras el dedo está sobre la diana
   const [pending, setPending] = useState<{
@@ -251,7 +254,7 @@ export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, face = 'full1
     width: number
   } | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
-  const { def, zones } = getLayout(modality, face)
+  const { def, zones } = getLayout(modality, face, compound)
   const isMulti = def.spots.length > 1
 
   // Posición del puntero respecto a la diana más cercana (1 = borde de la diana completa)
