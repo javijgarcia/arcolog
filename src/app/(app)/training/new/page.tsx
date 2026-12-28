@@ -27,6 +27,7 @@ export default function NewTrainingPage() {
   const [loadingTemplate, setLoadingTemplate] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const [dianaMode, setDianaMode] = useState(false)
+  const [scheduledId, setScheduledId] = useState<string | null>(null)
 
   const config = MODALITY_CONFIG[modality]
   const totalEndsExpected = config.hasDianas ? dianaCount : config.endsPerSeries * seriesCount
@@ -85,6 +86,8 @@ export default function NewTrainingPage() {
     const distance = params.get('distance')
     const objective = params.get('objective')
     const plannedArrows = Number(params.get('arrows'))
+    const scheduled = params.get('scheduled')
+    if (scheduled) setScheduledId(scheduled)
 
     if (mod && Object.keys(MODALITY_CONFIG).includes(mod)) {
       handleModalityChange(mod)
@@ -127,6 +130,7 @@ export default function NewTrainingPage() {
       mental_notes: fd.get('mental_notes') as string,
       notes: fd.get('notes') as string,
       extra_arrows: Number(extraArrows) || 0,
+      scheduled_completion_id: scheduledId,
       ends: controlMode ? ends : freeArrows ? [{
         end_number: 1,
         arrows: Number(freeArrows),

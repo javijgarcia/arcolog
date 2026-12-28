@@ -98,7 +98,7 @@ export function PendingTrainingCard({ completion }: { completion: any }) {
           ) : (
             <a
               href={isCompetition
-                ? `/competitions/new?scheduled=${completion.id}&modality=${training.modality ?? ''}`
+                ? `/competitions/new?scheduled=${completion.id}&modality=${training.modality ?? ''}&name=${encodeURIComponent(training.competition_name ?? '')}&date=${training.scheduled_date}`
                 : `/training/new?scheduled=${completion.id}&modality=${training.modality ?? ''}&distance=${training.distance_meters ?? ''}&objective=${encodeURIComponent(training.objective ?? '')}&arrows=${totalArrows || ''}`
               }
               className="btn-primary text-xs py-1.5 px-3 flex items-center gap-1"

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createCompetitionScore } from '@/lib/actions/competitions'
 import Link from 'next/link'
@@ -29,6 +29,8 @@ export default function NewCompetitionPage() {
   const [roundCustom, setRoundCustom] = useState('')
   const [face, setFace] = useState<FaceId>('full10')
   const [distance, setDistance] = useState<number | ''>(18)
+  const [scheduledId, setScheduledId] = useState<string | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const roundOptions = modality ? ROUND_OPTIONS[modality] ?? [] : []
   
@@ -85,6 +87,27 @@ export default function NewCompetitionPage() {
     setEnds(prev => prev.slice(0, -1))
   }
 
+  // Datos que llegan desde un evento programado (tarjeta "Registrar")
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const scheduled = params.get('scheduled')
+    const mod = params.get('modality') as Modality | null
+    const name = params.get('name')
+    const date = params.get('date')
+
+    if (scheduled) setScheduledId(scheduled)
+    if (mod && Object.keys(MODALITY_CONFIG).includes(mod)) handleModalityChange(mod)
+
+    const form = formRef.current
+    if (form) {
+      const nameInput = form.querySelector<HTMLInputElement>('[name="competition_name"]')
+      if (nameInput && name) nameInput.value = name
+      const dateInput = form.querySelector<HTMLInputElement>('[name="competition_date"]')
+      if (dateInput && date) dateInput.value = date
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setLoading(true)
@@ -113,6 +136,7 @@ export default function NewCompetitionPage() {
       series_count: seriesCount,
       diana_count: config?.hasDianas ? dianaCount : null,
       use_control: controlMode,
+      scheduled_completion_id: scheduledId,
       ends_json: controlMode ? JSON.stringify(ends) : '[]',
       ends: [],
     })
@@ -137,7 +161,7 @@ export default function NewCompetitionPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} ref={formRef} className="space-y-6">
 
         {/* Modalidad */}
         <div className="card p-6 space-y-4">

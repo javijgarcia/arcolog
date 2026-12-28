@@ -5,14 +5,17 @@ import { redirect } from 'next/navigation'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import type { CompetitionScoreForm } from '@/types'
 import { checkAndUnlockAchievements } from '@/lib/actions/achievements'
+import { updateCompletionStatus } from '@/lib/actions/scheduled'
 
-export async function createCompetitionScore(data: CompetitionScoreForm) {
+export async function createCompetitionScore(
+  data: CompetitionScoreForm & { scheduled_completion_id?: string | null }
+) {
   const supabase = await createServerSupabaseClient()
 
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) return { error: 'No autenticado' }
 
- const { ends, ends_json, use_control, series_count, diana_count, ...scoreData } = data
+  const { ends, ends_json, use_control, series_count, diana_count, scheduled_completion_id, ...scoreData } = data
   console.log('use_control:', use_control, 'ends count:', ends?.length)
 
   const { data: competition, error } = await supabase
@@ -23,19 +26,24 @@ export async function createCompetitionScore(data: CompetitionScoreForm) {
 
   if (error) return { error: error.message }
 
- const endsArray = ends_json ? JSON.parse(ends_json as string) : (ends ?? [])
+  const endsArray = ends_json ? JSON.parse(ends_json as string) : (ends ?? [])
   if (use_control && endsArray.length > 0) {
     await supabase.from('competition_ends').insert(
-    endsArray.map((e: any) => ({
-          competition_id: competition.id,
-          end_number: e.end_number,
-          arrows: e.arrows,
-          score: e.score,
-          arrow_scores: Array.isArray(e.arrow_scores) ? e.arrow_scores : [],
-          impact_x: e.impacts ? e.impacts.map((i: any) => i.x) : null,
-          impact_y: e.impacts ? e.impacts.map((i: any) => i.y) : null,
-        }))
+      endsArray.map((e: any) => ({
+        competition_id: competition.id,
+        end_number: e.end_number,
+        arrows: e.arrows,
+        score: e.score,
+        arrow_scores: Array.isArray(e.arrow_scores) ? e.arrow_scores : [],
+        impact_x: e.impacts ? e.impacts.map((i: any) => i.x) : null,
+        impact_y: e.impacts ? e.impacts.map((i: any) => i.y) : null,
+      }))
     )
+  }
+
+  // Si se registró desde un evento programado, se marca como completado
+  if (scheduled_completion_id) {
+    await updateCompletionStatus(scheduled_completion_id, 'completado')
   }
 
   await checkAndUnlockAchievements()

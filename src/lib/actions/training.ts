@@ -4,15 +4,18 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { checkAndUnlockAchievements } from '@/lib/actions/achievements'
+import { updateCompletionStatus } from '@/lib/actions/scheduled'
 import type { TrainingSessionForm } from '@/types'
 
-export async function createTrainingSession(data: TrainingSessionForm) {
+export async function createTrainingSession(
+  data: TrainingSessionForm & { scheduled_completion_id?: string | null }
+) {
   const supabase = await createServerSupabaseClient()
 
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) return { error: 'No autenticado' }
 
-  const { ends, extra_arrows, ...sessionData } = data
+  const { ends, extra_arrows, scheduled_completion_id, ...sessionData } = data
 
   const { data: session, error: sessionError } = await supabase
     .from('training_sessions')
@@ -44,6 +47,11 @@ export async function createTrainingSession(data: TrainingSessionForm) {
       })))
 
     if (endsError) return { error: endsError.message }
+  }
+
+  // Si el entreno se registró desde un evento programado, se marca como completado
+  if (scheduled_completion_id) {
+    await updateCompletionStatus(scheduled_completion_id, 'completado', session.id)
   }
 
   await checkAndUnlockAchievements()
