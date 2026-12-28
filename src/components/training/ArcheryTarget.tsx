@@ -2,18 +2,21 @@
 
 import { useState, useRef } from 'react'
 import type { Modality } from '@/types'
+import type { FaceId } from '@/lib/rounds'
 
 interface ImpactPoint {
   x: number
   y: number
   score: string
   arrowNumber: number
+  spot: number
 }
 
 interface Props {
   modality: Modality
   endNumber: number
   arrowsPerEnd: number
+  face?: FaceId
   onEndComplete: (end: {
     end_number: number
     arrows: number
@@ -27,24 +30,35 @@ interface Props {
 const LUPA_SIZE = 112 // diámetro en píxeles
 const LUPA_ZOOM = 3.5 // aumentos
 const LUPA_GAP = 36 // separación entre el dedo y la lupa
+const LUPA_VIEW = 300 / LUPA_ZOOM // unidades de dibujo visibles en la lupa
 
-// Definición de zonas para Aire Libre y Sala (diana circular WA)
-const ZONES_STANDARD = [
-  { score: 'X', maxR: 0.04, color: '#fde047' },
-  { score: '10', maxR: 0.08, color: '#fde047' },
-  { score: '9', maxR: 0.14, color: '#fde047' },
-  { score: '8', maxR: 0.21, color: '#ef4444' },
-  { score: '7', maxR: 0.28, color: '#ef4444' },
-  { score: '6', maxR: 0.36, color: '#3b82f6' },
-  { score: '5', maxR: 0.44, color: '#3b82f6' },
-  { score: '4', maxR: 0.53, color: '#1f2937' },
-  { score: '3', maxR: 0.62, color: '#1f2937' },
-  { score: '2', maxR: 0.73, color: '#f3f4f6' },
-  { score: '1', maxR: 0.85, color: '#f3f4f6' },
-  { score: 'M', maxR: 1.0, color: '#f9fafb' },
-]
+type Zone = { score: string; maxR: number; color: string }
 
-const ZONES_CAMPO = [
+const GOLD = '#fde047'
+const RED = '#ef4444'
+const BLUE = '#3b82f6'
+const BLACK = '#1f2937'
+const WHITE = '#f3f4f6'
+
+function ringColor(s: number) {
+  if (s >= 9) return GOLD
+  if (s >= 7) return RED
+  if (s >= 5) return BLUE
+  if (s >= 3) return BLACK
+  return WHITE
+}
+
+// Dianas WA: anillos equidistantes. El anillo s termina en (11 - s) / 10 del radio
+// de la diana completa, y la X es la mitad del 10.
+function buildStandardZones(minScore: number): Zone[] {
+  const zones: Zone[] = [{ score: 'X', maxR: 0.05, color: GOLD }]
+  for (let s = 10; s >= minScore; s--) {
+    zones.push({ score: String(s), maxR: (11 - s) / 10, color: ringColor(s) })
+  }
+  return zones
+}
+
+const ZONES_CAMPO: Zone[] = [
   { score: '6', maxR: 0.12, color: '#fde047' },
   { score: '5', maxR: 0.25, color: '#fde047' },
   { score: '4', maxR: 0.42, color: '#1f2937' },
@@ -54,7 +68,7 @@ const ZONES_CAMPO = [
   { score: 'M', maxR: 1.0, color: '#f9fafb' },
 ]
 
-const ZONES_3D = [
+const ZONES_3D: Zone[] = [
   { score: '11', maxR: 0.08, color: '#fde047' },
   { score: '10', maxR: 0.20, color: '#fde047' },
   { score: '8', maxR: 0.45, color: '#f3f4f6' },
@@ -62,17 +76,52 @@ const ZONES_3D = [
   { score: '0', maxR: 1.0, color: '#e5e7eb' },
 ]
 
-type Zone = { score: string; maxR: number; color: string }
-
-function getZones(modality: Modality): Zone[] {
-  if (modality === 'campo') return ZONES_CAMPO
-  if (modality === '3d') return ZONES_3D
-  return ZONES_STANDARD
+interface FaceDef {
+  width: number
+  height: number
+  spots: { cx: number; cy: number }[]
+  rf: number // radio (en unidades de dibujo) de la diana completa
+  minScore: number
+  displayWidth: number // ancho máximo en píxeles
 }
 
-function getScoreFromPosition(dx: number, dy: number, modality: Modality): string {
+const FACES: Record<FaceId, FaceDef> = {
+  full10: {
+    width: 300, height: 300,
+    spots: [{ cx: 150, cy: 150 }],
+    rf: 140, minScore: 1, displayWidth: 300,
+  },
+  reduced5: {
+    width: 300, height: 300,
+    spots: [{ cx: 150, cy: 150 }],
+    rf: 140 / 0.6, minScore: 5, displayWidth: 300,
+  },
+  reduced6: {
+    width: 300, height: 300,
+    spots: [{ cx: 150, cy: 150 }],
+    rf: 140 / 0.5, minScore: 6, displayWidth: 300,
+  },
+  triple_vertical: {
+    width: 150, height: 404,
+    spots: [{ cx: 75, cy: 72 }, { cx: 75, cy: 202 }, { cx: 75, cy: 332 }],
+    rf: 124, minScore: 6, displayWidth: 190,
+  },
+  triple_triangular: {
+    width: 300, height: 260,
+    spots: [{ cx: 150, cy: 72 }, { cx: 88, cy: 182 }, { cx: 212, cy: 182 }],
+    rf: 124, minScore: 6, displayWidth: 300,
+  },
+}
+
+function getLayout(modality: Modality, face: FaceId) {
+  if (modality === 'campo') return { def: FACES.full10, zones: ZONES_CAMPO }
+  if (modality === '3d') return { def: FACES.full10, zones: ZONES_3D }
+  const def = FACES[face] ?? FACES.full10
+  return { def, zones: buildStandardZones(def.minScore) }
+}
+
+function getScoreFromPosition(dx: number, dy: number, zones: Zone[]): string {
   const dist = Math.sqrt(dx * dx + dy * dy)
-  const zones = getZones(modality)
   for (const zone of zones) {
     if (dist <= zone.maxR) return zone.score
   }
@@ -93,66 +142,74 @@ const ARROW_COLORS: Record<string, string> = {
   'M': '#9ca3af', '0': '#9ca3af',
 }
 
-const SIZE = 300
-const CENTER = SIZE / 2
-const RADIUS = SIZE / 2 - 10
-
 // Dibujo de la diana (se reutiliza en la diana principal y en la lupa)
 function TargetDrawing({
   zones,
+  def,
   impacts,
   markerR,
   markerFont,
+  labelMinWidth,
 }: {
   zones: Zone[]
+  def: FaceDef
   impacts: ImpactPoint[]
   markerR: number
   markerFont: number
+  labelMinWidth: number
 }) {
   return (
     <>
-      {/* Anillos de la diana */}
-      {[...zones].reverse().map((zone, i) => (
-        <circle
-          key={i}
-          cx={CENTER}
-          cy={CENTER}
-          r={zone.maxR * RADIUS}
-          fill={zone.color}
-          stroke={zone.color === '#1f2937' ? '#374151' : '#d1d5db'}
-          strokeWidth={0.5}
-        />
+      {def.spots.map((spot, k) => (
+        <g key={k}>
+          {/* Anillos */}
+          {[...zones].reverse().map((zone, i) => (
+            <circle
+              key={i}
+              cx={spot.cx}
+              cy={spot.cy}
+              r={zone.maxR * def.rf}
+              fill={zone.color}
+              stroke={zone.color === BLACK ? '#374151' : '#d1d5db'}
+              strokeWidth={0.5}
+            />
+          ))}
+
+          {/* Cruz central */}
+          <line x1={spot.cx - 6} y1={spot.cy} x2={spot.cx + 6} y2={spot.cy} stroke="#9ca3af" strokeWidth={0.5} />
+          <line x1={spot.cx} y1={spot.cy - 6} x2={spot.cx} y2={spot.cy + 6} stroke="#9ca3af" strokeWidth={0.5} />
+
+          {/* Puntuaciones */}
+          {zones.map((zone, i) => {
+            if (zone.score === 'M') return null
+            const prevR = i > 0 ? zones[i - 1].maxR * def.rf : 0
+            const r = zone.maxR * def.rf
+            const w = r - prevR
+            if (w < labelMinWidth) return null
+            const lightText = zone.color === BLACK || zone.color === RED || zone.color === BLUE
+            return (
+              <text
+                key={i}
+                x={spot.cx + (prevR + r) / 2}
+                y={spot.cy}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={Math.min(12, w * 0.7)}
+                fill={lightText ? '#f9fafb' : '#6b7280'}
+                style={{ userSelect: 'none', pointerEvents: 'none' }}
+              >
+                {zone.score}
+              </text>
+            )
+          })}
+        </g>
       ))}
-
-      {/* Líneas de cruz centrales */}
-      <line x1={CENTER - 10} y1={CENTER} x2={CENTER + 10} y2={CENTER} stroke="#9ca3af" strokeWidth={0.5} />
-      <line x1={CENTER} y1={CENTER - 10} x2={CENTER} y2={CENTER + 10} stroke="#9ca3af" strokeWidth={0.5} />
-
-      {/* Puntuaciones en la diana */}
-      {zones.slice(0, -1).map((zone, i) => {
-        const prevR = i > 0 ? zones[i - 1].maxR * RADIUS : 0
-        const r = zone.maxR * RADIUS
-        const labelR = (prevR + r) / 2
-        return (
-          <text
-            key={i}
-            x={CENTER + labelR}
-            y={CENTER}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize={Math.max(8, Math.min(12, (r - prevR) * 0.6))}
-            fill={zone.color === '#1f2937' ? '#f9fafb' : '#6b7280'}
-            style={{ userSelect: 'none', pointerEvents: 'none' }}
-          >
-            {zone.score}
-          </text>
-        )
-      })}
 
       {/* Impactos marcados */}
       {impacts.map((impact, i) => {
-        const px = CENTER + impact.x * RADIUS
-        const py = CENTER + impact.y * RADIUS
+        const spot = def.spots[impact.spot] ?? def.spots[0]
+        const px = spot.cx + impact.x * def.rf
+        const py = spot.cy + impact.y * def.rf
         return (
           <g key={i}>
             <circle
@@ -182,29 +239,44 @@ function TargetDrawing({
   )
 }
 
-export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, onEndComplete }: Props) {
+export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, face = 'full10', onEndComplete }: Props) {
   const [impacts, setImpacts] = useState<ImpactPoint[]>([])
   // Punto que se está apuntando mientras el dedo está sobre la diana
   const [pending, setPending] = useState<{
     x: number
     y: number
+    spot: number
     fx: number
     fy: number
     width: number
   } | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
-  const zones = getZones(modality)
+  const { def, zones } = getLayout(modality, face)
+  const isMulti = def.spots.length > 1
 
-  // Posición del puntero en coordenadas normalizadas (1 = borde de la diana)
+  // Posición del puntero respecto a la diana más cercana (1 = borde de la diana completa)
   function readPointer(e: React.PointerEvent<SVGSVGElement>) {
     const svg = svgRef.current
     if (!svg) return null
     const rect = svg.getBoundingClientRect()
-    const sx = (e.clientX - rect.left) * (SIZE / rect.width)
-    const sy = (e.clientY - rect.top) * (SIZE / rect.height)
+    const sx = (e.clientX - rect.left) * (def.width / rect.width)
+    const sy = (e.clientY - rect.top) * (def.height / rect.height)
+
+    let best = 0
+    let bestDist = Infinity
+    def.spots.forEach((s, i) => {
+      const d = Math.hypot(sx - s.cx, sy - s.cy)
+      if (d < bestDist) {
+        bestDist = d
+        best = i
+      }
+    })
+    const spot = def.spots[best]
+
     return {
-      x: (sx - CENTER) / RADIUS,
-      y: (sy - CENTER) / RADIUS,
+      x: (sx - spot.cx) / def.rf,
+      y: (sy - spot.cy) / def.rf,
+      spot: best,
       fx: e.clientX - rect.left,
       fy: e.clientY - rect.top,
       width: rect.width,
@@ -229,18 +301,18 @@ export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, onEndComplete
     if (!pending) return
     const p = readPointer(e)
     setPending(null)
-    if (p) placeArrow(p.x, p.y)
+    if (p) placeArrow(p.x, p.y, p.spot)
   }
 
   function handlePointerCancel() {
     setPending(null)
   }
 
-  function placeArrow(x: number, y: number) {
+  function placeArrow(x: number, y: number, spot: number) {
     if (impacts.length >= arrowsPerEnd) return
 
-    const score = getScoreFromPosition(x, y, modality)
-    const newImpact: ImpactPoint = { x, y, score, arrowNumber: impacts.length + 1 }
+    const score = getScoreFromPosition(x, y, zones)
+    const newImpact: ImpactPoint = { x, y, score, arrowNumber: impacts.length + 1, spot }
     const newImpacts = [...impacts, newImpact]
     setImpacts(newImpacts)
 
@@ -266,15 +338,28 @@ export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, onEndComplete
 
   // Lupa: posición y contenido
   let lupa: React.ReactNode = null
+  let pendingMarker: React.ReactNode = null
   if (pending) {
-    const pxu = CENTER + pending.x * RADIUS
-    const pyu = CENTER + pending.y * RADIUS
-    const vb = SIZE / LUPA_ZOOM
-    const pendingScore = getScoreFromPosition(pending.x, pending.y, modality)
+    const spot = def.spots[pending.spot]
+    const pxu = spot.cx + pending.x * def.rf
+    const pyu = spot.cy + pending.y * def.rf
+    const pendingScore = getScoreFromPosition(pending.x, pending.y, zones)
 
     const left = Math.min(Math.max(pending.fx - LUPA_SIZE / 2, 0), Math.max(pending.width - LUPA_SIZE, 0))
     const above = pending.fy - LUPA_SIZE - LUPA_GAP
     const top = above >= -LUPA_SIZE / 2 ? above : pending.fy + LUPA_GAP
+
+    pendingMarker = (
+      <circle
+        cx={pxu}
+        cy={pyu}
+        r={4}
+        fill="none"
+        stroke="#ef4444"
+        strokeWidth={1.5}
+        style={{ pointerEvents: 'none' }}
+      />
+    )
 
     lupa = (
       <div
@@ -285,9 +370,16 @@ export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, onEndComplete
           <svg
             width={LUPA_SIZE}
             height={LUPA_SIZE}
-            viewBox={`${pxu - vb / 2} ${pyu - vb / 2} ${vb} ${vb}`}
+            viewBox={`${pxu - LUPA_VIEW / 2} ${pyu - LUPA_VIEW / 2} ${LUPA_VIEW} ${LUPA_VIEW}`}
           >
-            <TargetDrawing zones={zones} impacts={impacts} markerR={2.5} markerFont={2.5} />
+            <TargetDrawing
+              zones={zones}
+              def={def}
+              impacts={impacts}
+              markerR={2.5}
+              markerFont={2.5}
+              labelMinWidth={4}
+            />
             {/* Cruz de puntería */}
             <line x1={pxu - 7} y1={pyu} x2={pxu - 1.5} y2={pyu} stroke="#ef4444" strokeWidth={0.6} />
             <line x1={pxu + 1.5} y1={pyu} x2={pxu + 7} y2={pyu} stroke="#ef4444" strokeWidth={0.6} />
@@ -333,30 +425,27 @@ export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, onEndComplete
 
       {/* Diana SVG */}
       <div className="flex justify-center">
-        <div className="relative" style={{ width: SIZE, maxWidth: '100%' }}>
+        <div className="relative" style={{ width: def.displayWidth, maxWidth: '100%' }}>
           <svg
             ref={svgRef}
-            viewBox={`0 0 ${SIZE} ${SIZE}`}
-            className="block w-full h-auto cursor-crosshair touch-none select-none rounded-full shadow-md"
+            viewBox={`0 0 ${def.width} ${def.height}`}
+            className={`block w-full h-auto cursor-crosshair touch-none select-none shadow-md ${
+              isMulti ? 'rounded-xl bg-white' : 'rounded-full'
+            }`}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerCancel}
           >
-            <TargetDrawing zones={zones} impacts={impacts} markerR={6} markerFont={7} />
-
-            {/* Punto que se está apuntando */}
-            {pending && (
-              <circle
-                cx={CENTER + pending.x * RADIUS}
-                cy={CENTER + pending.y * RADIUS}
-                r={4}
-                fill="none"
-                stroke="#ef4444"
-                strokeWidth={1.5}
-                style={{ pointerEvents: 'none' }}
-              />
-            )}
+            <TargetDrawing
+              zones={zones}
+              def={def}
+              impacts={impacts}
+              markerR={6}
+              markerFont={7}
+              labelMinWidth={9}
+            />
+            {pendingMarker}
           </svg>
           {lupa}
         </div>
@@ -364,6 +453,7 @@ export function ArcheryTarget({ modality, endNumber, arrowsPerEnd, onEndComplete
 
       <p className="text-xs text-center text-slate-400">
         Mantén pulsado y desliza para afinar. Suelta para colocar la flecha.
+        {isMulti ? ' La flecha cuenta en la diana más cercana.' : ''}
       </p>
 
       {impacts.length > 0 && (

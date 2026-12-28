@@ -9,6 +9,8 @@ import { MODALITY_LABELS, MODALITY_CONFIG, COMPETITION_TYPE_LABELS } from '@/typ
 import type { Modality, SessionEndForm } from '@/types'
 import { ScoreBoard } from '@/components/training/ScoreBoard'
 import { ArcheryTarget } from '@/components/training/ArcheryTarget'
+import { ROUND_OPTIONS, FACE_LABELS } from '@/lib/rounds'
+import type { FaceId } from '@/lib/rounds'
 
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
 
@@ -23,6 +25,12 @@ export default function NewCompetitionPage() {
   const [controlMode, setControlMode] = useState(false)
   const [ends, setEnds] = useState<SessionEndForm[]>([])
   const [dianaMode, setDianaMode] = useState(false)
+  const [roundValue, setRoundValue] = useState('')
+  const [roundCustom, setRoundCustom] = useState('')
+  const [face, setFace] = useState<FaceId>('full10')
+  const [distance, setDistance] = useState<number | ''>(18)
+
+  const roundOptions = modality ? ROUND_OPTIONS[modality] ?? [] : []
   
   // Calcular X y 10s automáticamente del modo control
   const autoXCount = ends.flatMap(e => e.arrow_scores).filter(s => s === 'X').length
@@ -55,6 +63,18 @@ export default function NewCompetitionPage() {
   function handleModalityChange(m: Modality) {
     setModality(m)
     setEnds([])
+    setRoundValue('')
+    setRoundCustom('')
+    setFace('full10')
+  }
+
+  function handleRoundChange(value: string) {
+    if (ends.length > 0 && !confirm('Cambiar la ronda borrará las tandas registradas. ¿Continuar?')) return
+    setRoundValue(value)
+    setEnds([])
+    const opt = roundOptions.find(o => o.value === value)
+    setFace(opt ? opt.face : 'full10')
+    if (opt?.distance) setDistance(opt.distance)
   }
 
   function handleEndComplete(end: SessionEndForm) {
@@ -82,7 +102,9 @@ export default function NewCompetitionPage() {
       modality,
       competition_type: competitionType as any,
       distance_meters: Number(fd.get('distance_meters') || 0),
-      round_type: fd.get('round_type') as string,
+      round_type: roundValue === 'otro'
+        ? roundCustom
+        : (roundOptions.find(o => o.value === roundValue)?.label ?? ''),
       total_score: totalScoreValue,
       x_count: Number(fd.get('x_count') || 0),
       tens_count: Number(fd.get('tens_count') || 0),
@@ -164,14 +186,28 @@ export default function NewCompetitionPage() {
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Datos del torneo</h2>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
+            <div className="min-w-0">
               <label className="label">Fecha</label>
-              <input name="competition_date" type="date" defaultValue={today} required className="input" />
+              <input
+                name="competition_date"
+                type="date"
+                defaultValue={today}
+                required
+                className="input w-full min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left"
+              />
             </div>
             {(modality === 'aire_libre' || modality === 'sala' || modality === null) && (
-              <div>
+              <div className="min-w-0">
                 <label className="label">Distancia (m)</label>
-                <input name="distance_meters" type="number" min={1} defaultValue={18} className="input" />
+                <input
+                  name="distance_meters"
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  value={distance}
+                  onChange={e => setDistance(e.target.value ? Number(e.target.value) : '')}
+                  className="input w-full min-w-0"
+                />
               </div>
             )}
           </div>
@@ -214,15 +250,39 @@ export default function NewCompetitionPage() {
             <input name="competition_name" type="text" required className="input" placeholder="Ej: Campeonato Regional de Sala 2025" />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="label">Categoría</label>
-              <input name="category" type="text" className="input" placeholder="Recurvo Senior Masc." />
-            </div>
-            <div>
-              <label className="label">Ronda / Formato</label>
-              <input name="round_type" type="text" className="input" placeholder="WA 1440, FITA 18..." />
-            </div>
+          <div>
+            <label className="label">Categoría</label>
+            <input name="category" type="text" className="input" placeholder="Recurvo Senior Masc." />
+          </div>
+
+          <div>
+            <label className="label">Ronda / Formato</label>
+            <select
+              className="input"
+              value={roundValue}
+              onChange={e => handleRoundChange(e.target.value)}
+              disabled={!modality}
+            >
+              <option value="">
+                {modality ? 'Selecciona ronda o formato' : 'Elige primero la modalidad'}
+              </option>
+              {roundOptions.map(o => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+              {modality && <option value="otro">Otro (escribir)</option>}
+            </select>
+            {roundValue === 'otro' && (
+              <input
+                type="text"
+                value={roundCustom}
+                onChange={e => setRoundCustom(e.target.value)}
+                className="input mt-2"
+                placeholder="Ej: Ronda de club"
+              />
+            )}
+            {roundValue && roundValue !== 'otro' && modality !== 'campo' && modality !== '3d' && (
+              <p className="text-xs text-slate-400 mt-1">Diana: {FACE_LABELS[face]}</p>
+            )}
           </div>
         </div>
 
@@ -323,6 +383,7 @@ export default function NewCompetitionPage() {
                   modality={modality}
                   endNumber={currentEndNumber}
                   arrowsPerEnd={config.arrowsPerEnd}
+                  face={face}
                   onEndComplete={(end) => handleEndComplete({
                     end_number: end.end_number,
                     arrows: end.arrows,
