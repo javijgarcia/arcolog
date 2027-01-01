@@ -9,11 +9,12 @@ import { getMyPendingTrainings, getMyUpcomingTrainings } from '@/lib/actions/sch
 import { PendingTrainingCard } from '@/components/training/PendingTrainingCard'
 import { getInactiveMembers } from '@/lib/actions/groups'
 import { WeekStrip } from '@/components/training/WeekStrip'
+import { ChallengeCard } from '@/components/challenges/ChallengeCard'
 
 export const metadata: Metadata = { title: 'Inicio' }
 
 export default async function DashboardPage() {
- const [stats, profile, allSessions, pendingTrainings, upcomingTrainings, inactiveMembers] = await Promise.all([
+  const [stats, profile, allSessions, pendingTrainings, upcomingTrainings, inactiveMembers] = await Promise.all([
     getDashboardStats(),
     getProfile(),
     getTrainingSessions(),
@@ -49,8 +50,11 @@ export default async function DashboardPage() {
           </div>
         )}
       </div>
-	  
-	        <WeekStrip sessions={allSessions} pending={pendingTrainings} upcoming={upcomingTrainings} />
+
+      <WeekStrip sessions={allSessions} pending={pendingTrainings} upcoming={upcomingTrainings} />
+
+      {/* Reto del mes */}
+      <ChallengeCard />
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -110,7 +114,8 @@ export default async function DashboardPage() {
           )}
         </div>
       )}
-	  {/* Entrenamientos pendientes */}
+
+      {/* Entrenamientos pendientes */}
       {pendingTrainings.length > 0 && (
         <section>
           <h2 className="text-base font-semibold text-slate-900 dark:text-white mb-3">
@@ -138,7 +143,7 @@ export default async function DashboardPage() {
         </section>
       )}
 
-{/* Arqueros inactivos esta semana */}
+      {/* Arqueros inactivos esta semana */}
       {inactiveMembers.length > 0 && (
         <section>
           <h2 className="text-base font-semibold text-slate-900 dark:text-white mb-3">
@@ -164,7 +169,7 @@ export default async function DashboardPage() {
           </div>
         </section>
       )}
-	  
+
       {/* Quick actions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Link href="/training/new" className="card p-5 hover:shadow-md transition-shadow group flex items-center gap-4">
@@ -190,11 +195,11 @@ export default async function DashboardPage() {
       </div>
 
       {/* Últimas sesiones */}
-	  {stats && stats.totalSessions > 0 && (
+      {stats && stats.totalSessions > 0 && (
         <section>
           <h2 className="text-base font-semibold text-slate-900 dark:text-white mb-3">Actividad del año</h2>
           <div className="card p-5">
-           <TrainingHeatmap sessions={allSessions} />
+            <TrainingHeatmap sessions={allSessions} />
           </div>
         </section>
       )}
