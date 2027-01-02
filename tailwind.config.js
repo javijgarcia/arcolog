@@ -4,17 +4,39 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // "brand" pasa de azul a tinta (casi negro). Todo lo que usaba brand-* cambia solo.
         brand: {
-          50: '#f0f7ff',
-          100: '#e0effe',
-          200: '#bae0fd',
-          300: '#7cc8fb',
-          400: '#36aaf5',
-          500: '#0c8fe6',
-          600: '#0070c4',
-          700: '#015a9f',
-          800: '#064d83',
-          900: '#0b416d',
+          50: '#F7F5EF',
+          100: '#EEEBE2',
+          200: '#DDD9CC',
+          300: '#BDB9AB',
+          400: '#9A978F',
+          500: '#75737D',
+          600: '#16161A',
+          700: '#2B2B31',
+          800: '#1E1E23',
+          900: '#121215',
+        },
+        // Los colores de una diana oficial
+        diana: {
+          gold: '#F6C32B',
+          red: '#DE3A2C',
+          blue: '#2E78C7',
+          ink: '#16161A',
+        },
+        // Neutros cálidos (sustituyen al gris azulado de slate)
+        slate: {
+          50: '#FBFAF7',
+          100: '#F3F1EA',
+          200: '#E7E3D9',
+          300: '#D3CFC3',
+          400: '#9C998F',
+          500: '#6B6B70',
+          600: '#55555B',
+          700: '#3B3B41',
+          800: '#26262B',
+          900: '#1A1A1E',
+          950: '#121214',
         },
         accent: {
           50: '#fff7ed',
@@ -25,7 +47,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ['var(--font-geist-sans)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-bricolage)', 'system-ui', 'sans-serif'],
         mono: ['var(--font-geist-mono)', 'monospace'],
       },
     },

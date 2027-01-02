@@ -1,5 +1,3 @@
-import { Check } from 'lucide-react'
-
 const DAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
 export function WeekStrip({
@@ -32,11 +30,11 @@ export function WeekStrip({
 
   return (
     <div className="card p-5 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">Esta semana</h2>
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-base font-bold text-slate-900 dark:text-white">Esta semana</h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          <span className="font-bold text-slate-900 dark:text-white">{weekCount}</span>{' '}
-          {weekCount === 1 ? 'entreno' : 'entrenos'}
+          <span className="font-extrabold text-slate-900 dark:text-white">{weekCount}</span>{' '}
+          {weekCount === 1 ? 'día entrenado' : 'días entrenados'}
         </p>
       </div>
 
@@ -46,14 +44,28 @@ export function WeekStrip({
           const isTrained = trained.has(date)
           const isScheduled = scheduled.has(date)
           const isOverdue = isScheduled && !isTrained && date < today
+          const dayNumber = parseInt(date.slice(8), 10)
 
-          let circle = 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+          let circle = 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+          let status = 'sin actividad'
           if (isTrained) {
-            circle = 'bg-brand-500 text-white'
+            circle = 'ring-target'
+            if (isToday) {
+              circle += ' ring-2 ring-offset-2 ring-brand-600 dark:ring-white ring-offset-white dark:ring-offset-slate-900'
+            }
+            status = 'entrenado'
+          } else if (isToday) {
+            circle =
+              'bg-white dark:bg-slate-900 border-[3px] border-brand-600 dark:border-white text-slate-900 dark:text-white font-bold'
+            status = isScheduled ? 'hoy, con entreno programado' : 'hoy'
           } else if (isOverdue) {
-            circle = 'border-2 border-amber-400 text-amber-600 dark:text-amber-400'
+            circle =
+              'border-2 border-dashed border-amber-500 text-amber-700 dark:text-amber-400'
+            status = 'pendiente'
           } else if (isScheduled) {
-            circle = 'border-2 border-brand-500 text-brand-600 dark:text-brand-400'
+            circle =
+              'border-2 border-dashed border-slate-400 dark:border-slate-500 text-slate-600 dark:text-slate-300'
+            status = 'programado'
           }
 
           return (
@@ -61,31 +73,33 @@ export function WeekStrip({
               <span
                 className={`text-xs ${
                   isToday
-                    ? 'font-bold text-slate-900 dark:text-white'
-                    : 'text-slate-400'
+                    ? 'font-extrabold text-slate-900 dark:text-white'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {DAY_LABELS[i]}
               </span>
               <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium ${circle}`}
+                role="img"
+                aria-label={`Día ${dayNumber}: ${status}`}
+                className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium box-border ${circle}`}
               >
-                {isTrained ? <Check className="w-4 h-4" /> : parseInt(date.slice(8), 10)}
+                {isTrained ? null : dayNumber}
               </div>
             </div>
           )
         })}
       </div>
 
-      <div className="flex items-center justify-center gap-4 text-xs text-slate-400">
+      <div className="flex items-center justify-center gap-4 text-xs text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-brand-500" /> Entrenado
+          <span className="ring-target w-3 h-3" /> Entrenado
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full border-2 border-brand-500" /> Programado
+          <span className="w-3 h-3 rounded-full border-2 border-dashed border-slate-400 dark:border-slate-500" /> Programado
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full border-2 border-amber-400" /> Pendiente
+          <span className="w-3 h-3 rounded-full border-2 border-dashed border-amber-500" /> Pendiente
         </span>
       </div>
     </div>

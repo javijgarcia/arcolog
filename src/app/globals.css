@@ -4,22 +4,22 @@
 
 @layer base {
   :root {
-    --bg: 248 250 252;          /* slate-50 */
+    --bg: 251 250 247;          /* #FBFAF7 */
     --surface: 255 255 255;
-    --border: 226 232 240;      /* slate-200 */
-    --text: 15 23 42;           /* slate-900 */
-    --text-muted: 100 116 139;  /* slate-500 */
-    --brand: 12 143 230;        /* brand-500 */
+    --border: 231 227 217;      /* #E7E3D9 */
+    --text: 22 22 26;           /* #16161A */
+    --text-muted: 107 107 112;  /* #6B6B70 */
+    --brand: 246 195 43;        /* oro de diana */
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: 10 15 30;
-      --surface: 17 24 39;
-      --border: 30 41 59;
-      --text: 241 245 249;
-      --text-muted: 100 116 139;
-      --brand: 54 170 245;
+      --bg: 18 18 20;           /* #121214 */
+      --surface: 26 26 30;      /* #1A1A1E */
+      --border: 59 59 65;       /* #3B3B41 */
+      --text: 244 242 236;
+      --text-muted: 156 153 143;
+      --brand: 246 195 43;
     }
   }
 
@@ -33,40 +33,49 @@
     @apply font-sans;
   }
 
-  h1 { @apply text-2xl font-semibold tracking-tight; }
-  h2 { @apply text-xl font-semibold tracking-tight; }
-  h3 { @apply text-base font-medium; }
+  h1 { @apply text-3xl font-extrabold tracking-tight; }
+  h2 { @apply text-xl font-bold tracking-tight; }
+  h3 { @apply text-base font-semibold; }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm;
+    @apply rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900;
   }
 
   .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700
-           text-white font-medium px-4 py-2.5 text-sm transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700
+           dark:bg-diana-gold dark:hover:brightness-95
+           text-white dark:text-brand-600 font-bold px-5 py-3 text-sm transition-colors
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:focus-visible:ring-diana-gold
+           focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950
+           disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-diana-gold hover:brightness-95
+           text-brand-600 font-bold px-5 py-3.5 text-base transition
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:focus-visible:ring-white
            disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700
-           bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700
-           text-slate-700 dark:text-slate-300 font-medium px-4 py-2.5 text-sm transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-brand-600 dark:border-slate-200
+           bg-white dark:bg-transparent hover:bg-slate-50 dark:hover:bg-slate-800
+           text-brand-600 dark:text-slate-100 font-bold px-5 py-3 text-sm transition-colors
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:focus-visible:ring-diana-gold
            disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center gap-2 rounded-xl
+    @apply inline-flex items-center gap-2 rounded-full
            hover:bg-slate-100 dark:hover:bg-slate-800
            text-slate-600 dark:text-slate-400 font-medium px-3 py-2 text-sm transition-colors;
   }
 
   .btn-danger {
-    @apply inline-flex items-center gap-2 rounded-xl bg-red-600 hover:bg-red-700
-           text-white font-medium px-4 py-2.5 text-sm transition-colors;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-red-600 hover:bg-red-700
+           text-white font-bold px-5 py-3 text-sm transition-colors;
   }
 
   .input {
@@ -74,7 +83,7 @@
            bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm
            text-slate-900 dark:text-slate-100
            placeholder:text-slate-400 dark:placeholder:text-slate-500
-           focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent
+           focus:outline-none focus:ring-2 focus:ring-brand-600 dark:focus:ring-diana-gold focus:border-transparent
            transition-shadow;
   }
 
@@ -91,22 +100,28 @@
   }
 
   .nav-link {
-    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium
+    @apply relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium
            text-slate-600 dark:text-slate-400
            hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100
            transition-colors;
   }
 
   .nav-link.active {
-    @apply bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300;
+    @apply bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold;
+  }
+
+  .nav-link.active::before {
+    content: '';
+    @apply absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-diana-gold;
   }
 
   .badge {
-    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold;
   }
 
+  /* "blue" ahora es el azul de la diana */
   .badge-blue {
-    @apply badge bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300;
+    @apply badge bg-[#E4EFFA] text-[#1B5A9E] dark:bg-diana-blue/20 dark:text-[#9CC7F0];
   }
 
   .badge-green {
@@ -115,6 +130,16 @@
 
   .badge-amber {
     @apply badge bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300;
+  }
+
+  .badge-gold {
+    @apply badge bg-diana-gold text-brand-600;
+  }
+
+  /* Minidiana: círculo con los cuatro anillos de color */
+  .ring-target {
+    border-radius: 9999px;
+    background: radial-gradient(circle, #F6C32B 0 24%, #DE3A2C 24% 50%, #2E78C7 50% 76%, #16161A 76% 100%);
   }
 }
 

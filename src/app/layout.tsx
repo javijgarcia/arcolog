@@ -1,5 +1,12 @@
 import type { Metadata } from 'next'
+import { Bricolage_Grotesque } from 'next/font/google'
 import './globals.css'
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ['latin'],
+  variable: '--font-bricolage',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: { default: 'ArcoLog — Diario de entrenamiento para arqueros', template: '%s — ArcoLog' },
@@ -28,10 +35,10 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true },
   },
-    verification: {
+  verification: {
     google: 'WGmahsi3ppP5zAUL-I8vGSqi8xM-iQZAH_lkAWuY-2U',
   },
-       icons: {
+  icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
       { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
@@ -46,7 +53,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <body style={{ fontFamily: 'system-ui, sans-serif' }}>
+      <body className={`${bricolage.variable} font-sans antialiased`}>
         {children}
       </body>
     </html>
