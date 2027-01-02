@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import type { Profile, ProgressDataPoint } from '@/types'
+import { todayIn } from '@/lib/tz'
+import { addDays, mondayOf, subMonths, subYears } from '@/lib/dates'
 
 export async function getProfile() {
   const supabase = await createServerSupabaseClient()
@@ -37,26 +39,15 @@ export async function updateProfile(formData: FormData) {
   return { success: true }
 }
 
-function getWeekRange(weeksAgo: number) {
-  const now = new Date()
-  const dayOfWeek = now.getDay() === 0 ? 6 : now.getDay() - 1
-  const startOfThisWeek = new Date(now)
-  startOfThisWeek.setDate(now.getDate() - dayOfWeek - weeksAgo * 7)
-  startOfThisWeek.setHours(0, 0, 0, 0)
-  const endOfWeek = new Date(startOfThisWeek)
-  endOfWeek.setDate(startOfThisWeek.getDate() + 6)
-  endOfWeek.setHours(23, 59, 59, 999)
-  return {
-    start: startOfThisWeek.toISOString().split('T')[0],
-    end: endOfWeek.toISOString().split('T')[0],
-  }
+function getWeekRange(weeksAgo: number, today: string) {
+  const start = addDays(mondayOf(today), -weeksAgo * 7)
+  return { start, end: addDays(start, 6) }
 }
 
-function calculateStreak(sessions: { session_date: string }[]): number {
+function calculateStreak(sessions: { session_date: string }[], today: string): number {
   if (sessions.length === 0) return 0
   const dates = [...new Set(sessions.map(s => s.session_date))].sort((a, b) => b.localeCompare(a))
-  const today = new Date().toISOString().split('T')[0]
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0]
+  const yesterday = addDays(today, -1)
   if (dates[0] !== today && dates[0] !== yesterday) return 0
   let streak = 1
   for (let i = 1; i < dates.length; i++) {
@@ -74,8 +65,9 @@ export async function getDashboardStats() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  const thisWeek = getWeekRange(0)
-  const lastWeek = getWeekRange(1)
+  const today = todayIn()
+  const thisWeek = getWeekRange(0, today)
+  const lastWeek = getWeekRange(1, today)
 
   const [sessionsRes, competitionsRes, thisWeekRes, lastWeekRes] = await Promise.all([
     supabase
@@ -114,7 +106,7 @@ export async function getDashboardStats() {
     : null
 
   // Racha
-  const streak = calculateStreak(sessions)
+  const streak = calculateStreak(sessions, today)
 
   // Esta semana vs semana anterior
   const thisWeekArrows = thisWeekSessions.reduce((s, sess) => s + (sess.total_arrows ?? 0), 0)
@@ -134,11 +126,7 @@ export async function getDashboardStats() {
 
   // Mejor semana histórica
   const allWeekArrows = sessions.reduce((acc: Record<string, number>, s) => {
-    const d = new Date(s.session_date)
-    const day = d.getDay() === 0 ? 6 : d.getDay() - 1
-    const monday = new Date(d)
-    monday.setDate(d.getDate() - day)
-    const key = monday.toISOString().split('T')[0]
+    const key = mondayOf(s.session_date)
     acc[key] = (acc[key] ?? 0) + (s.total_arrows ?? 0)
     return acc
   }, {})
@@ -174,16 +162,13 @@ export async function getProgressData(filter: 'semana' | 'mes' | 'año' | 'todo'
   if (!user) return []
 
   let fromDate: string | null = null
-  const now = new Date()
+  const today = todayIn()
   if (filter === 'semana') {
-    const d = new Date(now); d.setDate(d.getDate() - 7)
-    fromDate = d.toISOString().split('T')[0]
+    fromDate = addDays(today, -7)
   } else if (filter === 'mes') {
-    const d = new Date(now); d.setMonth(d.getMonth() - 1)
-    fromDate = d.toISOString().split('T')[0]
+    fromDate = subMonths(today, 1)
   } else if (filter === 'año') {
-    const d = new Date(now); d.setFullYear(d.getFullYear() - 1)
-    fromDate = d.toISOString().split('T')[0]
+    fromDate = subYears(today, 1)
   }
 
   let trainQuery = supabase
@@ -275,7 +260,7 @@ export async function getArrowsByMonth() {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([month, data]) => ({
       month,
-      label: new Date(month + '-01').toLocaleDateString('es-ES', { month: 'short', year: '2-digit' }),
+      label: new Date(month + '-01').toLocaleDateString('es-ES', { month: 'short', year: '2-digit', timeZone: 'UTC' }),
       training: data.training,
       competition: data.competition,
       total: data.training + data.competition,

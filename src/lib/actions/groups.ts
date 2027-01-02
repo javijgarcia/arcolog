@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { todayIn } from '@/lib/tz'
+import { addDays, subMonths, subYears } from '@/lib/dates'
 
 export async function getMyGroups() {
   const supabase = await createServerSupabaseClient()
@@ -289,21 +291,15 @@ export async function getGroupActivity(groupId: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  const now = new Date()
+  const today = todayIn()
   let fromDate: string
 
   if (period === 'semana') {
-    const d = new Date(now)
-    d.setDate(d.getDate() - 7)
-    fromDate = d.toISOString().split('T')[0]
+    fromDate = addDays(today, -7)
   } else if (period === 'mes') {
-    const d = new Date(now)
-    d.setMonth(d.getMonth() - 1)
-    fromDate = d.toISOString().split('T')[0]
+    fromDate = subMonths(today, 1)
   } else {
-    const d = new Date(now)
-    d.setFullYear(d.getFullYear() - 1)
-    fromDate = d.toISOString().split('T')[0]
+    fromDate = subYears(today, 1)
   }
 
   // Obtener miembros del grupo
@@ -355,8 +351,7 @@ export async function getGroupActivity(groupId: string) {
     // Calcular racha
     const dates = [...new Set(memberSessions.map(s => s.session_date))].sort((a, b) => b.localeCompare(a))
     let streak = 0
-    const today = new Date().toISOString().split('T')[0]
-    const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0]
+    const yesterday = addDays(today, -1)
     if (dates[0] === today || dates[0] === yesterday) {
       streak = 1
       for (let i = 1; i < dates.length; i++) {
@@ -450,9 +445,7 @@ export async function getInactiveMembers() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  const weekAgo = new Date()
-  weekAgo.setDate(weekAgo.getDate() - 7)
-  const weekAgoStr = weekAgo.toISOString().split('T')[0]
+  const weekAgoStr = addDays(todayIn(), -7)
 
   // Obtener grupos donde el usuario es entrenador
   const { data: myGroups } = await supabase
