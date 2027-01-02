@@ -3,10 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { createNotification } from '@/lib/actions/notifications'
-
-function todayMadrid() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
-}
+import { todayIn } from '@/lib/tz'
 
 function parsePlan(raw: FormDataEntryValue | null) {
   if (!raw || typeof raw !== 'string') return null
@@ -103,7 +100,7 @@ export async function getMyPendingTrainings() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  const today = todayMadrid()
+  const today = todayIn()
 
   const { data } = await supabase
     .from('scheduled_training_completions')
@@ -124,7 +121,7 @@ export async function getMyUpcomingTrainings() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  const today = todayMadrid()
+  const today = todayIn()
 
   const { data } = await supabase
     .from('scheduled_training_completions')

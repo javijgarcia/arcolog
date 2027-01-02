@@ -1,16 +1,13 @@
 import Link from 'next/link'
 import { getCurrentChallenge } from '@/lib/actions/challenges'
-
-function madridToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
-}
+import { todayIn } from '@/lib/tz'
 
 export async function ChallengeCard() {
   const c = await getCurrentChallenge()
   if (!c) return null
 
   const done = c.my_days >= c.goal
-  const today = madridToday()
+  const today = todayIn()
   const daysLeft = Math.max(
     0,
     Math.round((new Date(c.ends_on).getTime() - new Date(today).getTime()) / 86400000)

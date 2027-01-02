@@ -22,14 +22,15 @@ type PlanBlock = {
   notes: string | null
 }
 
-export function PendingTrainingCard({ completion }: { completion: any }) {
+export function PendingTrainingCard({ completion, today: todayProp }: { completion: any; today?: string }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [showPlan, setShowPlan] = useState(false)
   const training = completion.scheduled_trainings
   const isCompetition = training.event_type === 'competicion'
 
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
+  // 'today' lo calcula el servidor con la zona horaria del usuario; si no llega, se usa la del dispositivo
+  const today = todayProp ?? new Date().toLocaleDateString('en-CA')
   const isPast = training.scheduled_date < today
 
   const plan: PlanBlock[] = Array.isArray(training.plan) ? training.plan : []

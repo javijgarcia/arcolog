@@ -1,18 +1,15 @@
 import { getChallengesData } from '@/lib/actions/challenges'
 import { Flame, Trophy, Medal, Check, Users } from 'lucide-react'
 import type { Metadata } from 'next'
+import { todayIn } from '@/lib/tz'
 
 export const metadata: Metadata = { title: 'Retos' }
 
 const YEAR_STEPS = [3, 6, 9, 10]
 
-function madridToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
-}
-
 export default async function ChallengesPage() {
   const { challenges, badges, year } = await getChallengesData()
-  const today = madridToday()
+  const today = todayIn()
   const monthsDone = badges.filter(b => b.startsWith(`month_${year}_`)).length
   const current = challenges.find(c => c.starts_on <= today && today <= c.ends_on)
 

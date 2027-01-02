@@ -11,8 +11,8 @@ import { ScoreBoard } from '@/components/training/ScoreBoard'
 import { ArcheryTarget } from '@/components/training/ArcheryTarget'
 import { ROUND_OPTIONS, FACE_LABELS } from '@/lib/rounds'
 import type { FaceId } from '@/lib/rounds'
+import { TodayDateInput } from '@/components/ui/TodayDateInput'
 
-const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
 
 export default function NewCompetitionPage() {
   const router = useRouter()
@@ -215,10 +215,8 @@ export default function NewCompetitionPage() {
           <div className="grid grid-cols-2 gap-4">
             <div className="min-w-0">
               <label className="label">Fecha</label>
-              <input
+              <TodayDateInput
                 name="competition_date"
-                type="date"
-                defaultValue={today}
                 required
                 className="input w-full min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left"
               />

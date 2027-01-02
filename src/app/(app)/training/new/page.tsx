@@ -10,10 +10,10 @@ import {
 } from '@/types'
 import type { Modality, Weather, SessionEndForm } from '@/types'
 import { ArcheryTarget } from '@/components/training/ArcheryTarget'
+import { TodayDateInput } from '@/components/ui/TodayDateInput'
 
 const MAX_SERIES = 12
 
-const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
 
 export default function NewTrainingPage() {
   const [loading, setLoading] = useState(false)
@@ -279,7 +279,7 @@ export default function NewTrainingPage() {
           <div className={`grid gap-4 ${config.hasDianas ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
             <div className="min-w-0">
               <label className="label">Fecha</label>
-              <input name="session_date" type="date" defaultValue={today} required className="input w-full min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left" />
+              <TodayDateInput name="session_date" required className="input w-full min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left" />
             </div>
             {!config.hasDianas && (
               <div>

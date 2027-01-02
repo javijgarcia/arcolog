@@ -10,6 +10,7 @@ import { PendingTrainingCard } from '@/components/training/PendingTrainingCard'
 import { getInactiveMembers } from '@/lib/actions/groups'
 import { WeekStrip } from '@/components/training/WeekStrip'
 import { ChallengeCard } from '@/components/challenges/ChallengeCard'
+import { getTimezone, todayIn } from '@/lib/tz'
 
 export const metadata: Metadata = { title: 'Inicio' }
 
@@ -23,6 +24,8 @@ export default async function DashboardPage() {
     getInactiveMembers(),
   ])
   const firstName = profile?.full_name?.split(' ')[0] ?? 'Arquero'
+  const tz = getTimezone()
+  const today = todayIn(tz)
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-7">
@@ -31,7 +34,7 @@ export default async function DashboardPage() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
-            {new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' })}
+            {new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz })}
           </p>
           <h1 className="mt-1.5 text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Hola, {firstName}
@@ -99,7 +102,7 @@ export default async function DashboardPage() {
           </h2>
           <div className="space-y-2">
             {pendingTrainings.map((c: any) => (
-              <PendingTrainingCard key={c.id} completion={c} />
+              <PendingTrainingCard key={c.id} completion={c} today={today} />
             ))}
           </div>
         </section>
@@ -113,7 +116,7 @@ export default async function DashboardPage() {
           </h2>
           <div className="space-y-2">
             {upcomingTrainings.map((c: any) => (
-              <PendingTrainingCard key={c.id} completion={c} />
+              <PendingTrainingCard key={c.id} completion={c} today={today} />
             ))}
           </div>
         </section>

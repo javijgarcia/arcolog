@@ -1,3 +1,5 @@
+import { todayIn } from '@/lib/tz'
+
 const DAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
 export function WeekStrip({
@@ -9,7 +11,7 @@ export function WeekStrip({
   pending: any[]
   upcoming: any[]
 }) {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
+  const today = todayIn()
   const base = new Date(`${today}T12:00:00Z`)
   const offset = (base.getUTCDay() + 6) % 7
 

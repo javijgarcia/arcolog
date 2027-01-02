@@ -2,11 +2,7 @@
 
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { ACHIEVEMENTS } from '@/types'
-
-/** Fecha de hoy (YYYY-MM-DD) en hora de Madrid */
-function madridToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
-}
+import { todayIn } from '@/lib/tz'
 
 /** Resta días a una fecha YYYY-MM-DD sin depender de la zona horaria */
 function minusDays(date: string, days: number): string {
@@ -58,10 +54,10 @@ export async function checkAndUnlockAchievements() {
   const totalSessions = sessions.length
   const totalCompetitions = competitions.length
 
-  // Calcular racha (con fechas en hora de Madrid)
+  // Calcular racha (con fechas en la zona horaria del usuario)
   const dates = [...new Set(sessions.map(s => s.session_date))].sort((a, b) => b.localeCompare(a))
   let streak = 0
-  const today = madridToday()
+  const today = todayIn()
   const yesterday = minusDays(today, 1)
   if (dates[0] === today || dates[0] === yesterday) {
     streak = 1

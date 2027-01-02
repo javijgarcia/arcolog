@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Bricolage_Grotesque } from 'next/font/google'
 import './globals.css'
+import { TimezoneSync } from '@/components/TimezoneSync'
 
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es" suppressHydrationWarning>
       <body className={`${bricolage.variable} font-sans antialiased`}>
+        <TimezoneSync />
         {children}
       </body>
     </html>

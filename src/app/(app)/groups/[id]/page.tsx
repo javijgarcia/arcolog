@@ -9,6 +9,7 @@ import { getScheduledTrainings } from '@/lib/actions/scheduled'
 import { ScheduleForm } from './ScheduleForm'
 import { MODALITY_LABELS } from '@/types'
 import { formatDate } from '@/lib/utils'
+import { todayIn } from '@/lib/tz'
 import {
   LeaveGroupButton,
   RemoveMemberButton,
@@ -153,7 +154,7 @@ export default async function GroupDetailPage({ params }: { params: { id: string
     }))
   )
 
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
+  const today = todayIn()
   const upcoming = scheduledTrainings.filter((t: any) => t.scheduled_date >= today)
   const past = scheduledTrainings
     .filter((t: any) => t.scheduled_date < today)

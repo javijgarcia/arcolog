@@ -5,6 +5,7 @@ import { createScheduledTraining } from '@/lib/actions/scheduled'
 import { useRouter } from 'next/navigation'
 import { MODALITY_LABELS } from '@/types'
 import { Calendar, Trophy, Plus, Trash2 } from 'lucide-react'
+import { TodayDateInput } from '@/components/ui/TodayDateInput'
 
 type Focus = 'tecnico' | 'fisico' | 'recuperacion' | 'tirada'
 
@@ -22,10 +23,6 @@ type Block = {
   arrows: string
   distance: string
   notes: string
-}
-
-function todayMadrid() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
 }
 
 export function ScheduleForm({ groupId }: { groupId: string }) {
@@ -149,12 +146,10 @@ export function ScheduleForm({ groupId }: { groupId: string }) {
       <div className="grid grid-cols-2 gap-2">
         <div className="min-w-0">
           <label className="label">Fecha *</label>
-          <input
+          <TodayDateInput
             name="scheduled_date"
-            type="date"
             required
-            defaultValue={todayMadrid()}
-            className="input w-full min-w-0 appearance-none"
+            className="input w-full min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left"
           />
         </div>
         <div className="min-w-0">
@@ -162,7 +157,7 @@ export function ScheduleForm({ groupId }: { groupId: string }) {
           <input
             name="start_time"
             type="time"
-            className="input w-full min-w-0 appearance-none"
+            className="input w-full min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left"
           />
         </div>
       </div>
